@@ -21,6 +21,10 @@ on your PC, asks the payload every few seconds, and passes the result to your lo
 Please note that this has been tested on firmware 13.42, CachyOS and Windows 11. I will
 be more than happy to fix any issues that come up, so feel free to open one.
 
+**This fork** adds firmware 14.23, 14.40 and 14.42 (ElNino), by building the payload with a newer PS5
+payload SDK. The one in the original v1.0.4 release doesn't know those firmwares. This build has not
+been confirmed on a 14.42 console yet.
+
 ### What you will need
 
 - The latest payload (`ps5-rich-presence.elf`) and app from the
@@ -82,7 +86,7 @@ The other settings are optional:
 | Artwork type | Which SteamGridDB picture to show: **Logo**, **Icon** or **Cover**. |
 | Poster key | Optional [TMDB](https://www.themoviedb.org) API key, for the best Blu-ray posters. See [Movies and TV](#movies-and-tv). |
 | Show firmware | The console's firmware on the cards. See [Firmware and setup](#firmware-and-setup). |
-| Show with it | Tick the exploit, HEN and tools you use (Relapse, etaHEN, onionHEN, kstuff, ShadowMount+), or type others; they're shown next to the firmware. |
+| Show with it | Tick the exploit, HEN and tools you use (Relapse, ElNino, etaHEN, onionHEN, kstuff, ShadowMount+), or type others; they're shown next to the firmware. |
 | Console logo | Public web address of the PlayStation logo to show. Leave empty for the project's own (see [The PlayStation logo](#the-playstation-logo)). |
 | Show "Browsing the menu" | When ticked, Discord shows *Playing PlayStation 5 / Browsing the menu* while you are on the home screen. Untick it to show nothing there. |
 | App icons | Upload an app's own icon when no cover is online. See [Homebrew and app covers](#homebrew-and-app-covers). |
@@ -356,8 +360,8 @@ This needs the payload from this version, and ProsperoEden's data in its usual p
 ## Firmware and setup
 
 The payload's `FW` command reports the console's firmware, read from the kernel. Next to it you can
-show the exploit, HEN and tools you use: tick them in **Show with it** (Relapse, etaHEN, onionHEN,
-kstuff, ShadowMount+) or type others. Nothing is detected; what you pick is what's shown.
+show the exploit, HEN and tools you use: tick them in **Show with it** (Relapse, ElNino, etaHEN,
+onionHEN, kstuff, ShadowMount+) or type others. Nothing is detected; what you pick is what's shown.
 
 They show up in three places:
 

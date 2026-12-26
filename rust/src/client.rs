@@ -42,6 +42,7 @@ const FIRMWARE_REFRESH: f64 = 600.0;
 /// What the user can choose to show next to the firmware, with a page for a button.
 pub const SETUP_ITEMS: &[(&str, Option<&str>)] = &[
     ("Relapse", Some("https://github.com/ntfargo/Relapse-Exploit")),
+    ("ElNino", Some("https://github.com/BreadJS/elnino")),
     ("etaHEN", Some("https://github.com/etaHEN/etaHEN")),
     ("onionHEN", Some("https://github.com/aydencharles/onionHEN")),
     ("kstuff", Some("https://github.com/EchoStretch/kstuff")),
