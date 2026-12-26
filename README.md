@@ -57,6 +57,10 @@ The PS5 shows a code. It's like a password between your PS5 and your PC.
 2. Type the code from the TV in **Pairing code**.
 3. Press **Start**.
 
+<img src="assets/setup.png" alt="The app with the address and the code filled in" width="360">
+
+You can leave everything else as it is.
+
 Two green dots? **Done!** Start a game and look at your Discord profile.
 
 **Next time**, only do step 3 again after each jailbreak, and press **Start**. The app remembers the rest.
