@@ -16,14 +16,12 @@ Play a game on your jailbroken PS5, and your friends see it on Discord. By itsel
 
 ### 1. Download two files
 
-Get them from the [**Releases page**](https://github.com/gitzetazero/ProsperoPresence/releases):
+Get them from the [**Releases page**](https://github.com/gitzetazero/ProsperoPresence/releases/latest):
 
 - `prosperopresence.elf` is for the PS5
 - `prosperopresence-windows.exe` is for your PC (on Linux: `prosperopresence-linux`)
 
-> **Releases page empty?** Open the [Actions page](https://github.com/gitzetazero/ProsperoPresence/actions?query=branch%3Amain+is%3Asuccess),
-> click the top line, scroll down, and download **payload** and **windows** (or **linux**). You need to be
-> signed in to GitHub. Unzip both.
+Windows may say it doesn't know the app, because it isn't signed. Click **More info**, then **Run anyway**.
 
 ### 2. Find your PS5's address
 
