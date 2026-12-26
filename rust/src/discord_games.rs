@@ -254,7 +254,8 @@ impl GameList {
     }
 }
 
-#[cfg(test)]
+// glibc only: it asks glibc how much memory is in use.
+#[cfg(all(test, target_os = "linux", target_env = "gnu"))]
 mod size_test {
     use super::*;
 

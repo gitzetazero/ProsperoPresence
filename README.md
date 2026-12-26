@@ -38,7 +38,11 @@ Jailbreak the PS5 first, as you always do. Then pick one way:
 - **From Windows:** open **PowerShell**, paste this, change the address to yours, and press Enter:
 
 ```powershell
-$ip = "192.168.1.18"; $file = "$HOME\Downloads\prosperopresence.elf"; $b = [IO.File]::ReadAllBytes($file); $c = New-Object Net.Sockets.TcpClient($ip, 9021); $c.GetStream().Write($b, 0, $b.Length); $c.Close()
+$ip = "192.168.1.18"
+$file = "$HOME\Downloads\prosperopresence.elf"
+$b = [IO.File]::ReadAllBytes($file)
+$c = New-Object Net.Sockets.TcpClient($ip, 9021)
+$c.GetStream().Write($b, 0, $b.Length); $c.Close()
 ```
 
 ### 4. Write down the code on your TV
