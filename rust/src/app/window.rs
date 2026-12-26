@@ -8,6 +8,7 @@ use crate::{autostart, icon};
 use eframe::egui::{self, Color32, RichText, TextureHandle, TextureOptions, Vec2};
 use presence5::apps::{AppSettings, COVER_SOURCES};
 use presence5::client::SETUP_ITEMS;
+use presence5::link::PairingKey;
 use std::collections::HashMap;
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::time::{Duration, Instant};
@@ -162,6 +163,11 @@ impl Window {
             });
             return;
         }
+        self.settings.pairing_code = self.settings.pairing_code.trim().to_uppercase();
+        if !self.settings.pairing_code.is_empty() && PairingKey::from_code(&self.settings.pairing_code).is_none() {
+            self.message = Some("That isn't a pairing code (like ABCD-EFGH-JKLM-NPQR-STUV)".into());
+            return;
+        }
         if let Err(e) = self.settings.save() {
             self.message = Some(format!("Couldn't save the settings: {e}"));
         }
@@ -178,6 +184,12 @@ impl Window {
         egui::Grid::new("settings").num_columns(2).spacing([14.0, 8.0]).show(ui, |ui| {
             ui.add_enabled_ui(!running, |ui| ui.label("PS5 IP address"));
             ui.add_enabled_ui(!running, |ui| field(ui, &mut self.settings.ps5_ip, "192.168.1.18", false));
+            ui.end_row();
+
+            ui.add_enabled_ui(!running, |ui| ui.label("Pairing code"));
+            ui.add_enabled_ui(!running, |ui| field(ui, &mut self.settings.pairing_code, "Shown on the TV", false))
+                .response
+                .on_hover_text("The PS5 shows it when the payload starts, until a PC is paired. It keeps the connection encrypted and everyone else out.");
             ui.end_row();
 
             ui.add_enabled_ui(!running, |ui| ui.label("Discord path"));
@@ -307,7 +319,11 @@ impl Window {
             line(ui, GREY, "Discord: not started".into());
             return;
         }
+        if let Some(problem) = &s.console_problem {
+            line(ui, RED, format!("Console: {problem}"));
+        }
         match s.console {
+            _ if s.console_problem.is_some() => {}
             None => line(ui, GREY, "Console: connecting\u{2026}".into()),
             Some(true) => line(ui, GREEN, "Console: connected".into()),
             Some(false) => line(ui, RED, "Console: not reachable. Is the payload running?".into()),

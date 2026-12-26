@@ -8,7 +8,8 @@ works with a lightweight app (Linux and Windows) on your PC.
 
 ProsperoPresence is a fork of [PS5 Rich Presence for Discord](https://github.com/3SXOPE/PS5-Rich-Presence-for-Discord)
 by 3SXOPE, which is based on [presence5](https://github.com/AmineWallah/presence5) by AmineWallah.
-It adds support for firmware 14.23, 14.40 and 14.42.
+It adds support for firmware 14.23, 14.40 and 14.42, and encrypts the connection between the PS5 and
+the PC.
 
 | Client preview | Discord preview |
 | :---: | :---: |
@@ -52,15 +53,36 @@ nc -q0 <PS5_IP> 9021 < prosperopresence.elf
 If your version of `nc` does not accept `-q0`, use `-N` or `-w 1` in its place.
 
 
-A "Server initialized" notification on the console means the payload is running. It keeps
+A "Server initialized" notification on the console means the payload is running, followed by a
+**pairing code** if no PC has been paired yet (see below). It keeps
 running until the console is turned off or restarted, so it needs to be loaded again after each
 jailbreak.
 
-To stop the payload without restarting the console:
+Sending a payload again replaces the one that's running. To stop it, restart the console.
 
-```sh
-echo QUIT | nc -w 1 <PS5_IP> 8000
-```
+### Pairing
+
+The first time, the PS5 shows a code like `ABCD-EFGH-JKLM-NPQR-STUV` on the TV. Type it in the app's
+**Pairing code** field (or after `--pair` in the command-line version) and press Start. This is needed
+once: both sides remember it. If you missed it, press Start without a code and the PS5 shows it again
+(at most every 30 seconds).
+
+To pair from scratch, or if you lost the code, delete the folder `/data/prosperopresence` on the PS5
+and load the payload again: it makes a new code. The same code works on more than one PC.
+
+### How the connection is protected
+
+- Everything between the PS5 and the PC is encrypted with
+  [Noise](https://noiseprotocol.org/noise.html) (`NNpsk0`, X25519, ChaCha20-Poly1305, SHA-256). Each
+  connection uses new keys, so a recorded one can't be read later.
+- The PS5 does nothing for a caller that doesn't know the code, and the app accepts nothing from a
+  console that doesn't. The code itself never crosses the network.
+- Neither side falls back to the old unencrypted connection, so the app and the payload have to be
+  this version or newer.
+
+It only covers ProsperoPresence. Other things a jailbroken console leaves open to your network, such
+as the ELF loader on port 9021 or an FTP server, still accept anyone on it. Someone on your network
+can also still see that the two are talking, or keep the port busy. Use a network you trust.
 
 ### 2. Run the client on your PC
 
@@ -159,6 +181,7 @@ prosperopresence-cli.exe <PS5_IP>
 | `--forget-covers` | Forget the remembered covers, so every cover is looked up again. |
 | `--app-cover TITLEID=SOURCE` | Always take this app's cover from one place: `auto`, `console`, `catalog`, `discord`, `steamgriddb`, `store`, `wikipedia`, `none`, or an `https://` address of a picture. Saved. |
 | `--app-kind TITLEID=KIND` | Show this app as `game` (Playing), `app` (Browsing), `watch` (Watching), `listen` (Listening) or `auto`. Saved. |
+| `--pair CODE` | The pairing code shown on the TV. `PROSPERO_PAIRING_CODE` works too, and keeps it out of the process list. |
 | `--app-settings` | List your saved app settings. |
 | `--poster-test NAME` | Show how a disc name is read and what each poster source answers, then exit. |
 | `-v`, `--verbose` | Print debug output. Useful when reporting an issue. |
@@ -212,7 +235,7 @@ libraries.
 ### The old Python app
 
 The app and command-line version up to 1.0.2 were written in Python; the code is still in
-`client/`, but it's no longer released and doesn't have the newer features. You need Python 3.10 or newer and [uv](https://docs.astral.sh/uv/).
+`client/`, but it's no longer released, doesn't have the newer features, and can't talk to payloads from 1.1.0 on (it has no encryption). You need Python 3.10 or newer and [uv](https://docs.astral.sh/uv/).
 
 ```sh
 uv sync

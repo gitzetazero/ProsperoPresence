@@ -8,7 +8,7 @@ name: Build
 
 on:
   push:
-    branches: ["fw-*"]  # just builds the files; only a tag publishes a release
+    branches: ["main", "fw-*", "secure-*"]  # just builds the files; only a tag publishes a release
     tags: ["v*"]
   workflow_dispatch:
     inputs:
@@ -59,7 +59,10 @@ jobs:
           curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
       - name: Run the tests
-        run: cargo test --release --locked --manifest-path rust/Cargo.toml --features app
+        run: |
+          make -j4 -C payload/test  # the payload's side of the connection, for the app to talk to
+          cargo test --release --locked --manifest-path rust/Cargo.toml --features app
+          cargo test --release --locked --manifest-path rust/Cargo.toml --features app --test payload_link -- --ignored
       - name: Build
         run: cargo build --release --locked --manifest-path rust/Cargo.toml --features app --bins
       - name: Collect the files

@@ -13,6 +13,7 @@ pub mod discord_ipc;
 pub mod eden;
 pub mod homebrew;
 pub mod http;
+pub mod link;
 pub mod logger;
 pub mod media;
 pub mod ps5;

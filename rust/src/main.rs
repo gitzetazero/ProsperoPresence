@@ -1,7 +1,7 @@
 //! ProsperoPresence: shows what your PS5 is playing on your Discord profile.
 //! This is the command-line version.
 
-use presence5::{apps, artwork, client, covers, discord_ipc, logger};
+use presence5::{apps, artwork, client, covers, discord_ipc, link, logger};
 use presence5::VERSION;
 use client::{Options, PresenceClient, PAYLOAD_PORT, SETUP_ITEMS};
 use std::net::Ipv4Addr;
@@ -10,6 +10,7 @@ use std::time::Duration;
 
 struct Args {
     ps5_ip: Option<String>,
+    pair: String,
     poster_test: Option<String>,
     discord: Option<String>,
     interval: f64,
@@ -28,7 +29,7 @@ struct Args {
 }
 
 fn usage() -> String {
-    "usage: prosperopresence-cli [-h] [--version] [--poster-test NAME] [--discord PATH] [--interval INTERVAL] [--no-menu]\n                 \
+    "usage: prosperopresence-cli [-h] [--version] [--pair CODE] [--poster-test NAME] [--discord PATH] [--interval INTERVAL] [--no-menu]\n                 \
      [--sgdb-key KEY] [--art {logo,icon,cover}] [--tmdb-key KEY] [--no-firmware] [--show LIST]\n                 \
      [--logo-url URL] [--upload-covers] [--forget-covers]\n                 \
      [--app-cover TITLEID=SOURCE] [--app-kind TITLEID=KIND] [--app-settings] [--verbose] [ps5_ip]"
@@ -42,6 +43,7 @@ fn help() -> String {
 positional arguments:\n  ps5_ip                Target PS5 IP Address (e.g, 192.168.1.1)\n\n\
 options:\n  -h, --help            show this help message and exit\n  \
 --version             show program's version number and exit\n  \
+--pair CODE           The pairing code shown on the TV (or set PROSPERO_PAIRING_CODE)\n  \
 --poster-test NAME    Show how a disc name is read and what every poster source answers for it, then exit.\n                        \
 Example: --poster-test \"Dexter S5 D1\"\n  \
 --discord, -d PATH    Path to Discord's IPC socket or pipe, if auto-detection fails\n                        \
@@ -79,6 +81,7 @@ fn parse_args() -> Args {
     let env = |name: &str| std::env::var(name).ok().filter(|v| !v.is_empty());
     let mut args = Args {
         ps5_ip: None,
+        pair: env("PROSPERO_PAIRING_CODE").unwrap_or_default(),
         poster_test: None,
         discord: None,
         interval: 5.0,
@@ -114,6 +117,7 @@ fn parse_args() -> Args {
                 println!("ProsperoPresence {VERSION}");
                 exit(0);
             }
+            "--pair" => args.pair = value("--pair"),
             "--poster-test" => args.poster_test = Some(value("--poster-test")),
             "--discord" | "-d" => args.discord = Some(value("--discord/-d")),
             "--interval" | "-i" => {
@@ -216,6 +220,12 @@ fn main() {
         return;
     }
     let Some(ip) = args.ps5_ip.clone() else { fail("the PS5's IP address is required") };
+    if !args.pair.is_empty() && link::PairingKey::from_code(&args.pair).is_none() {
+        fail("argument --pair: that isn't a pairing code (like ABCD-EFGH-JKLM-NPQR-STUV)");
+    }
+    if args.pair.is_empty() {
+        log::warn!("no pairing code: type the one shown on the TV after --pair");
+    }
 
     let mut client = PresenceClient::new(
         &ip,
@@ -230,6 +240,7 @@ fn main() {
             show_firmware: !args.no_firmware,
             setup: args.show.split(',').filter(|x| !x.trim().is_empty()).map(String::from).collect(),
             upload_covers: args.upload_covers,
+            pairing_code: args.pair.clone(),
         },
     );
     loop {

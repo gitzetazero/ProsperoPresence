@@ -5,10 +5,10 @@
     {
       "id": "presence5",
       "name": "ProsperoPresence",
-      "filename": "prosperopresence_v1.0.4.elf",
-      "url": "https://github.com/gitzetazero/ProsperoPresence/releases/download/v1.0.4/prosperopresence.elf",
+      "filename": "prosperopresence_v1.1.0.elf",
+      "url": "https://github.com/gitzetazero/ProsperoPresence/releases/download/v1.1.0/prosperopresence.elf",
       "description": "Shows what you're playing or watching on your PS5 as Discord Rich Presence (needs the PC app).",
-      "version": "v1.0.4",
+      "version": "v1.1.0",
       "last_update": "2026-11-29",
       "category": "Utilities",
       "author": "AmineWallah, 3SXOPE, gitzetazero",

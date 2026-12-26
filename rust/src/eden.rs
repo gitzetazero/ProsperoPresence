@@ -6,7 +6,8 @@
 
 use crate::http::{self, Fail};
 use crate::media::best_match;
-use crate::ps5::{fetch_raw, Unreachable};
+use crate::link::ConsoleError;
+use crate::ps5::{fetch_raw, Console};
 use regex::Regex;
 use serde_json::Value;
 use std::sync::LazyLock;
@@ -64,8 +65,8 @@ pub fn parse_rom_name(filename: &str) -> (String, Option<String>) {
 
 /// What ProsperoEden is doing. Ok(None) when the payload can't tell: it is an
 /// older payload, or ProsperoEden's log isn't where it is expected.
-pub fn fetch_eden(host: &str, port: u16) -> Result<Option<EdenState>, Unreachable> {
-    let data = fetch_raw(host, "EDEN", port, 5.0)?;
+pub fn fetch_eden(console: &Console) -> Result<Option<EdenState>, ConsoleError> {
+    let data = fetch_raw(console, "EDEN", 5.0)?;
     let (mut state, mut last, mut age) = (None, None, None);
     for line in data.lines().skip(1) {
         let (key, value) = line.split_once(' ').unwrap_or((line, ""));

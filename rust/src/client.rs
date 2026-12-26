@@ -10,8 +10,9 @@ use crate::eden::{self, fetch_eden, is_eden, EdenState, SwitchCovers};
 use crate::apps::Apps;
 use crate::homebrew::{catalog_entry, is_homebrew_param};
 use crate::http;
+use crate::link::{ConsoleError, PairingKey};
 use crate::media::{self, app_kind, find_poster, system_app, title_of_disc, Poster, DISC_PLAYER};
-use crate::ps5::{self, fetch_disc, fetch_firmware, fetch_param, fetch_state, DiscInfo, GameState};
+use crate::ps5::{self, Console, fetch_disc, fetch_firmware, fetch_param, fetch_state, DiscInfo, GameState};
 use crate::ps5sx2::{self, is_ps5sx2, EmuState, EmulatorApi};
 use crate::titles::{lookup_ps4_title, store_image_for, title_from_param, TitleInfo};
 use serde_json::Value;
@@ -96,11 +97,14 @@ pub struct Options {
     pub setup: Vec<String>,
     /// Put the console's own icon online when no cover is found anywhere.
     pub upload_covers: bool,
+    /// As shown on the TV.
+    pub pairing_code: String,
 }
 
 pub struct PresenceClient {
-    host: String,
-    port: u16,
+    console: Console,
+    /// Why the console isn't answering, while it isn't.
+    pub console_problem: Option<ConsoleError>,
     show_menu: bool,
     sgdb_key: Option<String>,
     art_kind: String,
@@ -154,8 +158,8 @@ impl PresenceClient {
     pub fn new(host: &str, port: u16, o: Options) -> Self {
         let console_image = pick_console_image(o.logo_url.as_deref().filter(|u| !u.is_empty()));
         PresenceClient {
-            host: host.into(),
-            port,
+            console: Console { host: host.into(), port, key: PairingKey::from_code(&o.pairing_code).unwrap_or(PairingKey::none()) },
+            console_problem: None,
             show_menu: o.show_menu,
             sgdb_key: o.sgdb_key.filter(|k| !k.is_empty()),
             art_kind: o.art_kind,
@@ -240,7 +244,7 @@ impl PresenceClient {
         }
 
         // 1. The game's own param.json, from the console (PS5 titles, homebrew).
-        let param = match fetch_param(&self.host, self.port) {
+        let param = match fetch_param(&self.console) {
             Ok(p) => p,
             Err(_) => {
                 log::warn!("could not fetch title info for {title_id}, console unreachable");
@@ -413,7 +417,7 @@ impl PresenceClient {
     /// An uploaded icon is still right: the console's icon hasn't changed
     /// (an app update) and the address still loads.
     fn uploaded_still_good(&mut self, title_id: &str, e: &Entry) -> bool {
-        let current = ps5::fetch_icon_info(&self.host, self.port, title_id).ok().flatten();
+        let current = ps5::fetch_icon_info(&self.console, title_id).ok().flatten();
         if matches!((&current, &e.icon), (Some(now), Some(then)) if now != then) {
             log::info!("the icon for {title_id} changed on the console; uploading it again");
             return false;
@@ -486,10 +490,10 @@ impl PresenceClient {
         };
         // Hosts Discord turned out not to load pictures from are left out.
         let skip = self.covers.blocked_hosts().to_vec();
-        match ps5::upload_on_console(&self.host, self.port, title_id, &skip) {
+        match ps5::upload_on_console(&self.console, title_id, &skip) {
             Ok(ps5::ConsoleUpload::Url(url, ttl)) => {
                 log::info!("the console uploaded the icon for {title_id}: {url}");
-                let icon = ps5::fetch_icon_info(&self.host, self.port, title_id).ok().flatten();
+                let icon = ps5::fetch_icon_info(&self.console, title_id).ok().flatten();
                 let source = format!("upload to {} by the console", covers::upload_host(&url));
                 return Some(entry(url, ttl, source, icon));
             }
@@ -509,7 +513,7 @@ impl PresenceClient {
             }
             Err(_) => return None,
         }
-        let (png, icon) = ps5::fetch_icon(&self.host, self.port, title_id).ok().flatten()?;
+        let (png, icon) = ps5::fetch_icon(&self.console, title_id).ok().flatten()?;
         match covers::upload_png(&png, &skip) {
             Some((url, ttl, host)) => {
                 log::info!("uploaded the icon for {title_id} from this PC: {url}");
@@ -524,15 +528,20 @@ impl PresenceClient {
 
     pub fn step(&mut self) {
         // 1. What is the console doing?
-        if let Err(ps5::Unreachable) = self.poll_console() {
+        if let Err(problem) = self.poll_console() {
             self.misses += 1;
+            // Not a blip: say it at once.
+            if problem != ConsoleError::Unreachable && self.console_problem != Some(problem) {
+                log::warn!("console at {}: {}", self.console.host, problem.text());
+            }
+            self.console_problem = Some(problem);
             // One missed answer (a Wi-Fi blip, a busy console) keeps the card as it is.
             if self.misses >= 2 {
                 if self.previous != Seen::Unreachable {
                     log::warn!(
                         "console unreachable at {}:{}, clearing presence; will keep checking, less often",
-                        self.host,
-                        self.port
+                        self.console.host,
+                        self.console.port
                     );
                     self.desired = None;
                     self.synced = false;
@@ -558,13 +567,14 @@ impl PresenceClient {
         }
     }
 
-    fn poll_console(&mut self) -> Result<(), ps5::Unreachable> {
-        let state = fetch_state(&self.host, self.port)?;
+    fn poll_console(&mut self) -> Result<(), ConsoleError> {
+        let state = fetch_state(&self.console)?;
         if self.misses > 0 {
             log::info!("console is answering again");
             self.firmware_at = None; // it may have been restarted: ask again
         }
         self.misses = 0;
+        self.console_problem = None;
         self.refresh_firmware();
 
         let mut current = match &state {
@@ -584,7 +594,7 @@ impl PresenceClient {
             }
             if is_eden(&s.title_id) {
                 // The same for ProsperoEden; the payload reads what it is doing.
-                eden_state = fetch_eden(&self.host, self.port)?;
+                eden_state = fetch_eden(&self.console)?;
                 match &eden_state {
                     Some(e) => {
                         let inside = if e.in_game { e.file.clone().unwrap_or_default() } else { "menu".into() };
@@ -762,7 +772,7 @@ impl PresenceClient {
             return;
         }
         self.firmware_at = Some(Instant::now());
-        let Ok(found) = fetch_firmware(&self.host, self.port) else { return };
+        let Ok(found) = fetch_firmware(&self.console) else { return };
         if found.is_none() && self.firmware.is_none() {
             log::info!("this payload doesn't report the firmware; send this version's presence.elf");
         }
@@ -852,7 +862,7 @@ impl PresenceClient {
 
     /// A movie or TV disc in the Blu-ray player.
     fn show_disc(&mut self, state: &GameState) {
-        let disc = fetch_disc(&self.host, self.port, log::log_enabled!(log::Level::Debug)).ok().flatten();
+        let disc = fetch_disc(&self.console, log::log_enabled!(log::Level::Debug)).ok().flatten();
         match &disc {
             None => log::warn!(
                 "the payload didn't answer the DISC question: send this version's presence.elf to the console"

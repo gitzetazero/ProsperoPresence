@@ -29,15 +29,16 @@ CFLAGS := -Wall -Werror -g
 
 all: $(ELF)
 
-# BearSSL (third_party/bearssl, MIT), for the HTTPS upload of icons. Built once
-# into a static library; the link only takes the parts upload.c uses.
+# BearSSL (third_party/bearssl, MIT), for the HTTPS upload of icons and the
+# encrypted connection to the PC. Built once
+# into a static library; the link only takes the parts that are used.
 BEARSSL     := third_party/bearssl
 BEARSSL_SRC := $(sort $(wildcard $(BEARSSL)/src/*/*.c))
 BEARSSL_OBJ := $(patsubst $(BEARSSL)/src/%.c,build/bearssl/%.o,$(BEARSSL_SRC))
 BEARSSL_LIB := build/libbearssl.a
 
-SRCS    := server.c disc.c eden.c upload.c trust_anchors.c
-HEADERS := disc.h eden.h upload.h trust_anchors.h
+SRCS    := server.c disc.c eden.c link.c upload.c trust_anchors.c
+HEADERS := disc.h eden.h link.h upload.h trust_anchors.h
 
 $(ELF): $(SRCS) $(HEADERS) $(BEARSSL_LIB)
 	$(CC) $(CFLAGS) -I$(BEARSSL)/inc -o $@ $(SRCS) $(BEARSSL_LIB) -lSceSystemService -lkernel_sys

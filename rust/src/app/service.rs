@@ -6,6 +6,7 @@
 use crate::ipc::{self, Request, Status};
 use crate::settings::Settings;
 use presence5::client::{PresenceClient, PAYLOAD_PORT};
+use presence5::link::ConsoleError;
 use serde_json::json;
 use std::io::{BufRead, BufReader, Write};
 use std::net::{TcpListener, TcpStream};
@@ -106,6 +107,9 @@ impl Shared {
         let s = self.status.lock().unwrap();
         if !s.running {
             return "Not sharing".into();
+        }
+        if s.console_problem.is_some() {
+            return "Console not paired: open the window".into();
         }
         if s.console == Some(false) {
             return "Console not reachable".into();
@@ -245,6 +249,7 @@ fn engine(rx: std::sync::mpsc::Receiver<EngineCmd>, shared: Arc<Shared>) {
 fn publish(shared: &Shared, c: &PresenceClient) {
     let mut s = shared.status.lock().unwrap();
     s.console = Some(c.console_reachable());
+    s.console_problem = c.console_problem.filter(|p| *p != ConsoleError::Unreachable).map(|p| p.text().to_string());
     s.discord = Some(c.discord_connected());
     s.discord_path = c.discord_path().to_string();
     s.activity = c.activity();

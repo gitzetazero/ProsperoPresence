@@ -14,6 +14,8 @@ use std::path::PathBuf;
 #[serde(default)]
 pub struct Settings {
     pub ps5_ip: String,
+    /// As shown on the TV.
+    pub pairing_code: String,
     pub discord_path: String,
     pub interval: u32,
     pub show_menu: bool,
@@ -31,6 +33,7 @@ impl Default for Settings {
     fn default() -> Self {
         Settings {
             ps5_ip: String::new(),
+            pairing_code: String::new(),
             discord_path: String::new(),
             interval: 5,
             show_menu: true,
@@ -78,6 +81,12 @@ impl Settings {
         // Write a new file and move it into place, so a crash can't leave half a file.
         let tmp = path.with_extension("json.tmp");
         std::fs::write(&tmp, data).map_err(|e| e.to_string())?;
+        // It holds the pairing code: for this user only. (%APPDATA% already is.)
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o600)).map_err(|e| e.to_string())?;
+        }
         std::fs::rename(&tmp, &path).map_err(|e| e.to_string())
     }
 
@@ -99,6 +108,7 @@ impl Settings {
             show_firmware: self.show_firmware,
             setup: self.setup.iter().map(|x| x.trim().to_string()).filter(|x| !x.is_empty()).collect(),
             upload_covers: self.upload_covers,
+            pairing_code: self.pairing_code.clone(),
         }
     }
 }
@@ -113,6 +123,7 @@ fn from_values(v: &HashMap<String, String>) -> Option<Settings> {
     let flag = |k: &str, default: bool| v.get(k).map(|x| x == "true" || x == "1").unwrap_or(default);
     Some(Settings {
         ps5_ip: text("ps5_ip", ""),
+        pairing_code: String::new(),
         discord_path: text("discord_path", ""),
         interval: v.get("interval").and_then(|x| x.parse().ok()).filter(|n| (1..=60).contains(n)).unwrap_or(d.interval),
         show_menu: flag("show_menu", d.show_menu),

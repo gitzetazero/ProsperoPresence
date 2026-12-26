@@ -34,6 +34,8 @@ pub struct Status {
     pub running: bool,
     /// None until the first check after Start.
     pub console: Option<bool>,
+    /// What's wrong, when it's something other than no answer.
+    pub console_problem: Option<String>,
     pub discord: Option<bool>,
     pub discord_path: String,
     /// The card on Discord, as sent to it.

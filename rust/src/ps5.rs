@@ -1,10 +1,12 @@
 //! Talking to the presence payload running on the PS5 (port 8000).
 //!
+//! The connection is encrypted (link.rs).
+//!
 //! Every answer starts with the state line: "IDLE" or "GAME <title id> <seconds>".
-//! Commands (PARAM, DISC, EDEN, FW) add their own lines after it.
+//! Commands (STATE, which adds nothing, PARAM, DISC, EDEN, FW) add their own lines after it.
 
+use crate::link::{self, ConsoleError, PairingKey};
 use serde_json::Value;
-use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpStream, ToSocketAddrs};
 use std::time::Duration;
 
@@ -14,13 +16,17 @@ pub struct GameState {
     pub elapsed: i64,
 }
 
-/// The console didn't answer (off, asleep, no payload, network down).
-#[derive(Debug)]
-pub struct Unreachable;
+/// Where the console is, and the key to talk to it.
+#[derive(Debug, Clone)]
+pub struct Console {
+    pub host: String,
+    pub port: u16,
+    pub key: PairingKey,
+}
 
-fn connect(host: &str, port: u16, timeout: f64) -> Result<TcpStream, Unreachable> {
+fn connect(console: &Console, timeout: f64) -> Result<TcpStream, ConsoleError> {
     let timeout = Duration::from_secs_f64(timeout);
-    let addrs = (host, port).to_socket_addrs().map_err(|_| Unreachable)?;
+    let addrs = (console.host.as_str(), console.port).to_socket_addrs().map_err(|_| ConsoleError::Unreachable)?;
     for addr in addrs {
         if let Ok(stream) = TcpStream::connect_timeout(&addr, timeout) {
             let _ = stream.set_read_timeout(Some(timeout));
@@ -28,43 +34,37 @@ fn connect(host: &str, port: u16, timeout: f64) -> Result<TcpStream, Unreachable
             return Ok(stream);
         }
     }
-    Err(Unreachable)
+    Err(ConsoleError::Unreachable)
 }
 
-pub fn parse_game(line: &str) -> Result<Option<GameState>, Unreachable> {
+pub fn parse_game(line: &str) -> Result<Option<GameState>, ConsoleError> {
     let words: Vec<&str> = line.split_whitespace().collect();
     match words.as_slice() {
         ["IDLE", ..] => Ok(None),
         ["GAME", id, elapsed, ..] => Ok(Some(GameState {
             title_id: id.to_string(),
-            elapsed: elapsed.parse().map_err(|_| Unreachable)?,
+            elapsed: elapsed.parse().map_err(|_| ConsoleError::Unreachable)?,
         })),
-        _ => Err(Unreachable),
+        _ => Err(ConsoleError::Unreachable),
     }
 }
 
-pub fn fetch_state(host: &str, port: u16) -> Result<Option<GameState>, Unreachable> {
-    let stream = connect(host, port, 3.0)?;
-    let mut line = String::new();
-    BufReader::new(stream).read_line(&mut line).map_err(|_| Unreachable)?;
-    let state = parse_game(&line)?;
-    log::trace!("polled {host}:{port} -> {state:?}");
+pub fn fetch_state(console: &Console) -> Result<Option<GameState>, ConsoleError> {
+    let data = fetch_raw(console, "STATE", 3.0)?;
+    let state = parse_game(data.lines().next().unwrap_or(""))?;
+    log::trace!("polled {}:{} -> {state:?}", console.host, console.port);
     Ok(state)
 }
 
 /// Send one command and return everything the payload answers.
-pub fn fetch_raw(host: &str, command: &str, port: u16, timeout: f64) -> Result<String, Unreachable> {
-    let mut stream = connect(host, port, timeout)?;
-    stream.write_all(format!("{command}\n").as_bytes()).map_err(|_| Unreachable)?;
-    let mut data = Vec::new();
-    stream.read_to_end(&mut data).map_err(|_| Unreachable)?;
-    Ok(String::from_utf8_lossy(&data).into_owned())
+pub fn fetch_raw(console: &Console, command: &str, timeout: f64) -> Result<String, ConsoleError> {
+    Ok(String::from_utf8_lossy(&fetch_bytes(console, command, timeout)?).into_owned())
 }
 
 /// The running game's param.json. None when the console sent no file, which
 /// is the normal case for PS4 titles.
-pub fn fetch_param(host: &str, port: u16) -> Result<Option<Value>, Unreachable> {
-    let data = fetch_raw(host, "PARAM", port, 3.0)?;
+pub fn fetch_param(console: &Console) -> Result<Option<Value>, ConsoleError> {
+    let data = fetch_raw(console, "PARAM", 3.0)?;
     let (line, rest) = data.split_once('\n').unwrap_or((&data, ""));
     log::debug!("PARAM reply: state line {}, {} bytes of JSON", crate::logger::repr(line), rest.len());
     Ok(serde_json::from_str(rest).ok())
@@ -86,8 +86,8 @@ pub struct DiscInfo {
 
 /// What movie disc is in the drive. None when the payload is older and
 /// doesn't know the command.
-pub fn fetch_disc(host: &str, port: u16, debug: bool) -> Result<Option<DiscInfo>, Unreachable> {
-    let data = fetch_raw(host, if debug { "DISCDEBUG" } else { "DISC" }, port, 5.0)?;
+pub fn fetch_disc(console: &Console, debug: bool) -> Result<Option<DiscInfo>, ConsoleError> {
+    let data = fetch_raw(console, if debug { "DISCDEBUG" } else { "DISC" }, 5.0)?;
     let mut info: Option<DiscInfo> = None;
     for line in data.lines().skip(1) {
         let (key, value) = line.split_once(' ').unwrap_or((line, ""));
@@ -113,8 +113,8 @@ pub fn fetch_disc(host: &str, port: u16, debug: bool) -> Result<Option<DiscInfo>
 }
 
 /// The console's firmware, e.g. "13.42". None from an older payload.
-pub fn fetch_firmware(host: &str, port: u16) -> Result<Option<String>, Unreachable> {
-    let data = fetch_raw(host, "FW", port, 5.0)?;
+pub fn fetch_firmware(console: &Console) -> Result<Option<String>, ConsoleError> {
+    let data = fetch_raw(console, "FW", 5.0)?;
     for line in data.lines().skip(1) {
         let (key, value) = line.split_once(' ').unwrap_or((line, ""));
         if key == "FW" && !value.trim().is_empty() {
@@ -125,12 +125,8 @@ pub fn fetch_firmware(host: &str, port: u16) -> Result<Option<String>, Unreachab
 }
 
 /// Like fetch_raw, but the answer as bytes (for the icon's PNG).
-fn fetch_bytes(host: &str, command: &str, port: u16, timeout: f64) -> Result<Vec<u8>, Unreachable> {
-    let mut stream = connect(host, port, timeout)?;
-    stream.write_all(format!("{command}\n").as_bytes()).map_err(|_| Unreachable)?;
-    let mut data = Vec::new();
-    stream.read_to_end(&mut data).map_err(|_| Unreachable)?;
-    Ok(data)
+fn fetch_bytes(console: &Console, command: &str, timeout: f64) -> Result<Vec<u8>, ConsoleError> {
+    link::ask(&mut connect(console, timeout)?, &console.key, command)
 }
 
 /// The lines after the state line, as (key, rest) pairs.
@@ -141,8 +137,8 @@ fn reply_lines(data: &str) -> impl Iterator<Item = (&str, &str)> {
 /// The title's icon file on the console, as "size-modified", to notice when it
 /// changes. Ok(None) when the console has no icon for it, or the payload is too
 /// old to say.
-pub fn fetch_icon_info(host: &str, port: u16, title_id: &str) -> Result<Option<String>, Unreachable> {
-    let data = fetch_raw(host, &format!("ICONINFO {title_id}"), port, 5.0)?;
+pub fn fetch_icon_info(console: &Console, title_id: &str) -> Result<Option<String>, ConsoleError> {
+    let data = fetch_raw(console, &format!("ICONINFO {title_id}"), 5.0)?;
     for (key, rest) in reply_lines(&data) {
         if key == "ICON" && rest.trim() != "NONE" {
             let mut parts = rest.split_whitespace();
@@ -155,8 +151,8 @@ pub fn fetch_icon_info(host: &str, port: u16, title_id: &str) -> Result<Option<S
 }
 
 /// The title's icon (a PNG) and its "size-modified".
-pub fn fetch_icon(host: &str, port: u16, title_id: &str) -> Result<Option<(Vec<u8>, String)>, Unreachable> {
-    let data = fetch_bytes(host, &format!("ICON {title_id}"), port, 15.0)?;
+pub fn fetch_icon(console: &Console, title_id: &str) -> Result<Option<(Vec<u8>, String)>, ConsoleError> {
+    let data = fetch_bytes(console, &format!("ICON {title_id}"), 15.0)?;
     // The state line, then "ICON <size> <modified>", then the PNG.
     let mut lines = data.splitn(3, |b| *b == b'\n');
     let (_, header, png) = (lines.next(), lines.next(), lines.next());
@@ -187,11 +183,11 @@ pub enum ConsoleUpload {
 }
 
 /// skip: image hosts not to use (ones Discord can't load pictures from).
-pub fn upload_on_console(host: &str, port: u16, title_id: &str, skip: &[String]) -> Result<ConsoleUpload, Unreachable> {
+pub fn upload_on_console(console: &Console, title_id: &str, skip: &[String]) -> Result<ConsoleUpload, ConsoleError> {
     let command = if skip.is_empty() { format!("UPLOAD {title_id}") } else { format!("UPLOAD {title_id} {}", skip.join(",")) };
     // Uploading takes the console a few seconds; with every host down, under a
     // minute (5 s to connect, 15 s to answer, three hosts).
-    let data = fetch_raw(host, &command, port, 70.0)?;
+    let data = fetch_raw(console, &command, 70.0)?;
     for (key, rest) in reply_lines(&data) {
         match key {
             "URL" => {
