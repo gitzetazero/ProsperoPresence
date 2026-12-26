@@ -70,36 +70,53 @@ jobs:
           mkdir -p out
           cp rust/target/release/presence5-app out/prosperopresence-linux
           cp rust/target/release/presence5-cli out/prosperopresence-linux-cli
+          out/prosperopresence-linux-cli --version | grep ProsperoPresence  # it starts
       - uses: actions/upload-artifact@v4
         with:
           name: linux
           path: out/*
 
-  # The same for Windows, built on Linux with the MinGW toolchain (as build.sh does).
+  # The same for Windows, built and run on Windows. (Cross-built on Linux with
+  # MinGW and Rust 1.101, the programs crashed as soon as they were opened.)
   windows:
-    runs-on: ubuntu-24.04
+    runs-on: windows-latest
+    env:
+      RUSTFLAGS: -C target-feature=+crt-static  # no Visual C++ runtime to install
     steps:
       - uses: actions/checkout@v4
-      - name: Install Rust and the Windows toolchain
+      - name: Install Rust
         run: |
-          sudo apt-get update && sudo apt-get install -y gcc-mingw-w64-x86-64
-          rustup toolchain install stable --profile minimal --target x86_64-pc-windows-gnu
+          rustup toolchain install stable --profile minimal
           rustup default stable
       - name: Build
-        run: cargo build --release --locked --manifest-path rust/Cargo.toml --features app --bins --target x86_64-pc-windows-gnu
+        run: cargo build --release --locked --manifest-path rust/Cargo.toml --features app --bins
       - name: Collect the files
+        shell: bash
         run: |
           mkdir -p out
-          cp rust/target/x86_64-pc-windows-gnu/release/presence5-app.exe out/prosperopresence-windows.exe
-          cp rust/target/x86_64-pc-windows-gnu/release/presence5-cli.exe out/prosperopresence-cli.exe
+          cp rust/target/release/presence5-app.exe out/prosperopresence-windows.exe
+          cp rust/target/release/presence5-cli.exe out/prosperopresence-cli.exe
+      - name: Check that the program starts
+        shell: bash
+        run: out/prosperopresence-cli.exe --version | grep ProsperoPresence
       - uses: actions/upload-artifact@v4
         with:
           name: windows
           path: out/*
 
+  windows-tests:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the tests
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          cargo test --locked --manifest-path rust/Cargo.toml --features app
+
   release:
     if: startsWith(github.ref, 'refs/tags/v') || inputs.version != ''
-    needs: [payload, linux, windows]
+    needs: [payload, linux, windows, windows-tests]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4

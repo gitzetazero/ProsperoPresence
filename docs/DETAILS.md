@@ -224,7 +224,7 @@ then builds `presence5-windows.exe` and `presence5-cli.exe` into `dist\`.
 ### Automatic builds
 
 `.github/workflows/release.yml` builds the payload, and the app and command-line version for Linux
-and Windows, on GitHub. The Linux ones are built on Ubuntu 22.04, so they run on any Linux with glibc
+and Windows, on GitHub, and checks that they start. The Linux ones are built on Ubuntu 22.04, so they run on any Linux with glibc
 2.35 or newer.
 Pushing a tag such as `v1.0.0` also publishes them as a release, described by `RELEASE_NOTES.md`.
 It can also be run by hand from the Actions tab (**Build › Run workflow**): leave the version empty
