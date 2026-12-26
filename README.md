@@ -28,7 +28,7 @@ Get them from the [**Releases page**](https://github.com/gitzetazero/ProsperoPre
 ### 2. Find your PS5's address
 
 On the PS5, open **Settings › Network › Connection Status › View Connection Status**.
-Write down the **IPv4 address**. It looks like `192.168.1.18`.
+Look for the **IPv4 address**. It looks like `192.168.1.18`.
 
 ### 3. Send the file to the PS5
 
@@ -45,15 +45,16 @@ $c = New-Object Net.Sockets.TcpClient($ip, 9021)
 $c.GetStream().Write($b, 0, $b.Length); $c.Close()
 ```
 
-### 4. Write down the code on your TV
+### 4. Open ProsperoPresence on the PS5
 
-The PS5 shows a code. It's like a password between your PS5 and your PC.
+A new **ProsperoPresence** tile appears in the PS5's **Media** section. Open it. It shows your PS5's address
+and a code, for as long as you need. The code is like a password between your PS5 and your PC.
 
-<img src="assets/pairing-code.png" alt="Drawing of a TV showing: ProsperoPresence pairing code" width="560">
+<img src="assets/ps5-page.png" alt="The ProsperoPresence page on the PS5, with the address and the pairing code" width="560">
 
 ### 5. Open the app on your PC
 
-1. Type your PS5's address in **PS5 IP address**.
+1. Type the address from the TV in **PS5 IP address**.
 2. Type the code from the TV in **Pairing code**.
 3. Press **Start**.
 
@@ -70,8 +71,11 @@ Two green dots? **Done!** Start a game and look at your Discord profile.
 | You see | Do this |
 | --- | --- |
 | **Console: not reachable** | Is the PS5 on? Did you do step 3 after the last jailbreak? Is the address right? |
-| **Pairing code missing or wrong** | Press **Stop**, check the code, press **Start**. The TV shows the code again if no PC is paired yet. |
-| **I lost the code** | On the PS5, delete the folder `/data/prosperopresence`, then do step 3 again. You get a new code. |
+| **Pairing code missing or wrong** | Press **Stop**, check the code, press **Start**. Open the ProsperoPresence tile on the PS5 to see it. |
+| **I lost the code** | Open the ProsperoPresence tile on the PS5. |
+| **There's no tile on the PS5** | Do step 3 again. Still none? Open the PS5's browser and go to `http://127.0.0.1:8056`. |
+| **The tile opens, but the page doesn't load** | The PS5 was restarted. Jailbreak it and do step 3 again. |
+| **I want a new code** | On the PS5, delete the folder `/data/prosperopresence`, then do step 3 again. You get a new code. |
 | **Older payload** | Download both files again. They must be the same version. |
 | **Discord: not reachable** | Open the Discord app on your PC. |
 | **Both dots are green but Discord shows nothing** | In Discord, open **Settings › Activity Privacy** and turn on sharing your activity. |

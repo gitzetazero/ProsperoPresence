@@ -4,7 +4,7 @@
 "repositories": JSON lists of payloads, each with an icon. These two files are a repository with
 just ProsperoPresence in it, using the logo in `assets/prosperopresence.svg`.
 
-- `payloads.json`: the list. Its download link works once release `v1.1.0` is published on this fork.
+- `payloads.json`: the list. Its download link works once release `v1.2.0` is published on this fork.
 - `icons.json`: the logo as a base64 PNG, the format Payload Manager needs (under 12,288
   characters, about 128x128).
 

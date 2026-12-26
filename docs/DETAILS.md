@@ -36,6 +36,15 @@ once: both sides remember it. If you missed it, press Start without a code and t
 To pair from scratch, or if you lost the code, delete the folder `/data/prosperopresence` on the PS5
 and load the payload again: it makes a new code. The same code works on more than one PC.
 
+## The tile on the PS5
+
+The payload adds a **ProsperoPresence** tile to the Media section (title ID `PRSP00001`). It opens a page
+the payload serves at `http://127.0.0.1:8056`, with the console's address, the pairing code and whether a PC
+is connected. The page only exists while the payload runs, answers only the console itself (not the
+network, and not other websites open in its browser), and has nothing to click or change.
+
+To do without the tile, delete it like any app and create an empty file `/data/prosperopresence/no-tile`.
+
 ## How the connection is protected
 
 - Everything between the PS5 and the PC is encrypted with
@@ -511,7 +520,9 @@ repository with ProsperoPresence and its logo; see [its README](../payload-manag
 - [ps2-covers](https://github.com/xlenore/ps2-covers) by xlenore, for PS2 covers.
 - [ps5-homebrew-catalog](https://github.com/darkxex/ps5-homebrew-catalog) by darkxex, for homebrew
   icons and categories.
-- [BearSSL](https://bearssl.org) by Thomas Pornin (MIT), for the payload's HTTPS uploads.
+- [BearSSL](https://bearssl.org) by Thomas Pornin (MIT), for the payload's HTTPS uploads and its encrypted connection.
+- [websrv](https://github.com/ps5-payload-dev/websrv) and [ftpsrv](https://github.com/ps5-payload-dev/ftpsrv) by
+  John Törnblom, and PS5 Payload Manager, which showed how to add a tile to the PS5.
 - [egui](https://github.com/emilk/egui) (MIT/Apache 2.0) for the app's window, [ksni](https://github.com/iovxw/ksni)
   for its Linux tray icon and [tray-icon](https://github.com/tauri-apps/tray-icon) for its Windows one.
 - [ps5upload](https://github.com/phantomptr/ps5upload) by phantomptr, whose payload showed how to

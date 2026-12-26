@@ -147,6 +147,50 @@ fn a_changed_or_cut_off_answer_is_refused() {
     assert_eq!(fetch_raw(&s.console(&s.code), "EDEN", 3.0), Err(ConsoleError::Unreachable));
 }
 
+fn get(port: u16, path: &str, host: &str) -> String {
+    let mut s = TcpStream::connect(("127.0.0.1", port)).unwrap();
+    s.write_all(format!("GET {path} HTTP/1.1\r\nHost: {host}\r\n\r\n").as_bytes()).unwrap();
+    let mut answer = String::new();
+    s.read_to_string(&mut answer).unwrap();
+    answer
+}
+
+#[test]
+#[ignore = "needs make -C payload/test"]
+fn only_the_console_itself_can_see_the_code_on_the_page() {
+    let port = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+    let mut child = Command::new(SERVER)
+        .args(["page", &port.to_string(), "ABCDEFGHJKLMNPQRSTUV"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut up = String::new();
+    BufReader::new(child.stdout.as_mut().unwrap()).read_line(&mut up).unwrap();
+    let mut server = Server { child, port, code: String::new() };
+
+    let here = format!("127.0.0.1:{port}");
+    let page = get(port, "/", &here);
+    assert!(page.starts_with("HTTP/1.1 200") && page.contains("ABCD-EFGH-JKLM-NPQR-STUV"), "{page}");
+    assert!(page.contains("Waiting for your PC") && page.trim_end().ends_with("</html>"));
+    // Not another site under its own name, nor another page.
+    let forbidden = get(port, "/", &format!("evil.example:{port}"));
+    assert!(forbidden.starts_with("HTTP/1.1 403") && !forbidden.contains("ABCD"));
+    assert!(get(port, "/pairing.txt", &here).starts_with("HTTP/1.1 404"));
+
+    // Not from the network, even from this very machine by its network address.
+    let probe = std::net::UdpSocket::bind("0.0.0.0:0").unwrap();
+    probe.connect("192.0.2.1:9").unwrap();
+    let outside = probe.local_addr().unwrap().ip();
+    assert!(!outside.is_loopback());
+    assert!(TcpStream::connect((outside, port)).is_err());
+    assert!(page.contains(&outside.to_string()), "the page shows the console's address");
+
+    server.child.stdin.as_mut().unwrap().write_all(b"\n").unwrap();
+    std::thread::sleep(std::time::Duration::from_millis(300));
+    assert!(get(port, "/", &here).contains("Your PC is connected"));
+}
+
 #[test]
 #[ignore = "needs make -C payload/test"]
 fn a_new_payload_can_replace_the_running_one() {

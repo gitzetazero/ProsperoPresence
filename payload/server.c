@@ -15,13 +15,16 @@
 #include <sys/stat.h>
 
 #include <fcntl.h>
+#include <sys/syscall.h>
 #include <sys/sysctl.h>
 
 #include "disc.h"
 
-#define PRESENCE5_VERSION "1.1.0"
+#define PRESENCE5_VERSION "1.2.0"
 #include "eden.h"
 #include "link.h"
+#include "page.h"
+#include "tile.h"
 #include "upload.h"
 #include <ps5/kernel.h>
 
@@ -52,6 +55,7 @@ int notify(const char* message)
 #define PAIRING_DIR  "/data/prosperopresence"
 #define PAIRING_FILE PAIRING_DIR "/pairing.txt"
 #define PAIRED_FILE  PAIRING_DIR "/paired"
+#define NO_TILE_FILE PAIRING_DIR "/no-tile" // make this file to have no tile
 #define SHOW_CODE_EVERY 30 // seconds, at most
 
 static char pairing_code[PAIRING_CODE_LEN + 1];
@@ -121,6 +125,19 @@ static void show_code(void) {
     const char *c = pairing_code;
     snprintf(text, sizeof(text), "ProsperoPresence pairing code:\n%.4s-%.4s-%.4s-%.4s-%.4s", c, c + 4, c + 8, c + 12, c + 16);
     notify(text);
+}
+
+// The notification is gone in seconds; the tile's page stays.
+static void add_tile(void) {
+    if (access(NO_TILE_FILE, F_OK) == 0) {
+        return;
+    }
+    int result = tile_install();
+    if (result > 0) {
+        notify("ProsperoPresence is in your Media section now: open it to see your pairing code");
+    } else if (result < 0) {
+        notify("ProsperoPresence couldn't add its tile. The page is at http://127.0.0.1:8056 in the console's browser");
+    }
 }
 
 static void send_text(link_t *client, const char *text) {
@@ -232,6 +249,9 @@ static int open_server(bool replace) {
 #define ACCEPT_FAILS_BEFORE_REOPEN 3
 
 int main(void) {
+    // The name in the console's list of processes, instead of the ELF loader's
+    // "payload.elf". At most 19 letters, so "prosperopresence.elf" doesn't fit.
+    syscall(SYS_thr_set_name, -1, "prosperopresence");
     notify("ProsperoPresence " PRESENCE5_VERSION ": payload sent");
     char line[64]; // Holds finished message to send
 
@@ -246,6 +266,7 @@ int main(void) {
     }
     notify("Server initialized");
     show_code();
+    page_start(pairing_code, PRESENCE5_VERSION, PAGE_PORT, add_tile);
 
 
 
@@ -356,6 +377,7 @@ int main(void) {
         }
         cmd[n] = '\0';
         cmd[strcspn(cmd, "\r\n")] = '\0';
+        page_seen();
         if (!paired) {
             paired = true;
             save_file(PAIRED_FILE, "");

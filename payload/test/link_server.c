@@ -4,6 +4,7 @@
  *   link_server serve <code>        listens on a free port, which it prints
  *   link_server quit <port> <code>  asks a running one to quit, the way a new
  *                                   payload replaces the one already there
+ *   link_server page <port> <code>  serves the tile's page there
  *   link_server code                prints a new pairing code */
 #include <arpa/inet.h>
 #include <netinet/in.h>
@@ -15,6 +16,12 @@
 #include <unistd.h>
 
 #include "../link.h"
+#include "../page.h"
+
+static void page_is_up(void) {
+    puts("up");
+    fflush(stdout);
+}
 
 int link_random(void *buf, size_t len) {
     return getrandom(buf, len, 0) == (ssize_t)len ? 0 : -1;
@@ -70,6 +77,16 @@ int main(int argc, char **argv) {
     }
     if (argc == 3 && strcmp(argv[1], "serve") == 0 && pairing_code_valid(argv[2])) {
         return serve(argv[2]);
+    }
+    if (argc == 4 && strcmp(argv[1], "page") == 0 && pairing_code_valid(argv[3])) {
+        if (page_start(argv[3], "test", atoi(argv[2]), page_is_up) != 0) {
+            return 1;
+        }
+        getchar(); /* a line in: a PC has connected */
+        page_seen();
+        for (;;) {
+            pause();
+        }
     }
     if (argc == 4 && strcmp(argv[1], "quit") == 0 && pairing_code_valid(argv[3])) {
         uint8_t key[32];

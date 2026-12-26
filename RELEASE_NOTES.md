@@ -2,6 +2,11 @@
 
 A fork of [PS5 Rich Presence for Discord](https://github.com/3SXOPE/PS5-Rich-Presence-for-Discord) v1.0.4 by 3SXOPE, based on [presence5](https://github.com/AmineWallah/presence5) by AmineWallah.
 
+## What's new in 1.2.0
+
+- **A tile on the PS5.** ProsperoPresence in the Media section shows the pairing code, the console's address and whether your PC is connected.
+- The payload is called `prosperopresence` in the console's list of processes.
+
 ## What's new in 1.1.0
 
 - **Encrypted connection.** The PS5 and the PC now only talk to each other, after typing a pairing code from the TV once. Before, anyone on the network could read what you were playing or stop the payload.
