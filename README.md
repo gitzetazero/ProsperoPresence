@@ -84,8 +84,8 @@ Still stuck? [Tell us here](https://github.com/gitzetazero/ProsperoPresence/issu
 
 ## Good to know
 
-- **Does it work on my PS5?** Made for firmware 14.42 (ElNino) and also 14.23 and 14.40, but **not yet
-  confirmed on a real console** with those. The project it comes from was tested on 13.42.
+- **Does it work on my PS5?** **Yes on firmware 14.42 with ElNino**, tested on a real console. 14.23 and
+  14.40 should work too, but nobody has confirmed them yet. The project it comes from was tested on 13.42.
 - **Is it private?** What your PS5 and PC say to each other is encrypted, and only a PC with your code can
   connect. ProsperoPresence never asks for your Discord password. To find names and covers, the app looks
   the game up on sites such as Discord, PlayStation, and Wikipedia.

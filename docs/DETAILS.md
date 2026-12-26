@@ -11,9 +11,10 @@ on your PC, asks the payload every few seconds, and passes the result to your lo
 | Firmware | State |
 | --- | --- |
 | 13.42 | Tested by the original project, with CachyOS and Windows 11 |
-| 14.23, 14.40, 14.42 (ElNino) | Added in this fork; not confirmed on a console yet |
+| 14.42 (ElNino) | Added in this fork; tested on a real console with Windows 11 |
+| 14.23, 14.40 | Added in this fork; not confirmed on a console yet |
 
-The payload in the original v1.0.4 release doesn't know the firmwares in the second row. This one is
+The payload in the original v1.0.4 release doesn't know 14.23, 14.40 or 14.42. This one is
 built with a newer PS5 payload SDK that does.
 
 ## Sending the payload from Linux
