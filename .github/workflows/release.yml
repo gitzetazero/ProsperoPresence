@@ -8,6 +8,7 @@ name: Build
 
 on:
   push:
+    branches: ["fw-*"]  # just builds the files; only a tag publishes a release
     tags: ["v*"]
   workflow_dispatch:
     inputs:
