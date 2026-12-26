@@ -1,13 +1,14 @@
-# PS5 Rich Presence for Discord
+# ProsperoPresence
 
-**Version 1.0.4** · [Release notes](RELEASE_NOTES.md) · formerly *presence5*
+Based on version 1.0.4 of PS5 Rich Presence · [Release notes](RELEASE_NOTES.md)
 
 Discord Rich Presence for jailbroken PS5s: shows the game you're playing, the homebrew app you're
 in, or the PS2 / Switch game in your emulator on your Discord profile. A payload on the console
 works with a lightweight app (Linux and Windows) on your PC.
 
-Based on [presence5](https://github.com/AmineWallah/presence5) by AmineWallah, and rewritten in Rust
-since 1.0.3.
+ProsperoPresence is a fork of [PS5 Rich Presence for Discord](https://github.com/3SXOPE/PS5-Rich-Presence-for-Discord)
+by 3SXOPE, which is based on [presence5](https://github.com/AmineWallah/presence5) by AmineWallah.
+It adds support for firmware 14.23, 14.40 and 14.42.
 
 | Client preview | Discord preview |
 | :---: | :---: |
@@ -18,18 +19,20 @@ on your PC, asks the payload every few seconds, and passes the result to your lo
 
 ## Setup
 
-Please note that this has been tested on firmware 13.42, CachyOS and Windows 11. I will
-be more than happy to fix any issues that come up, so feel free to open one.
+| Firmware | State |
+| --- | --- |
+| 13.42 | Tested by the original project, with CachyOS and Windows 11 |
+| 14.23, 14.40, 14.42 (ElNino) | Added in this fork; not confirmed on a console yet |
 
-**This fork** adds firmware 14.23, 14.40 and 14.42 (ElNino), by building the payload with a newer PS5
-payload SDK. The one in the original v1.0.4 release doesn't know those firmwares. This build has not
-been confirmed on a 14.42 console yet.
+The payload in the original v1.0.4 release doesn't know the firmwares in the second row. This one is
+built with a newer PS5 payload SDK that does.
 
 ### What you will need
 
-- The latest payload (`ps5-rich-presence.elf`) and app from the
-  [releases page](https://github.com/3SXOPE/PS5-Rich-Presence-for-Discord/releases). Either the app
-  or the command-line version will do the job.
+- The latest payload (`prosperopresence.elf`) and app from the
+  [releases page](https://github.com/gitzetazero/ProsperoPresence/releases). Either the app
+  or the command-line version will do the job. Until the first release, take the files from the latest
+  successful build in the [Actions tab](https://github.com/gitzetazero/ProsperoPresence/actions) (you need to be signed in to GitHub).
 - A jailbroken PS5 with an ELF loader.
 - The Discord desktop app, open on the same PC as the client. The browser version will not work.
 - Your PS5 and your PC on the same local network.
@@ -38,12 +41,12 @@ been confirmed on a 14.42 console yet.
 ### 1. Load the payload on the PS5
 **It is VERY RECOMMENDED to load it with PS5 Payload Manager, but if you do not have access to it:**
 
-Send `ps5-rich-presence.elf` to your ELF loader, which usually listens on port 9021. Replace `<PS5_IP>`
+Send `prosperopresence.elf` to your ELF loader, which usually listens on port 9021. Replace `<PS5_IP>`
 with your console's IP address, found on the PS5 under
 Settings > Network > Connection Status > View Connection Status.
 
 ```sh
-nc -q0 <PS5_IP> 9021 < ps5-rich-presence.elf
+nc -q0 <PS5_IP> 9021 < prosperopresence.elf
 ```
 
 If your version of `nc` does not accept `-q0`, use `-N` or `-w 1` in its place.
@@ -68,8 +71,8 @@ Settings > Activity Privacy.
 
 | System | How to start it |
 | --- | --- |
-| Linux | `chmod +x ps5-rich-presence-linux`, then `./ps5-rich-presence-linux` |
-| Windows | Double-click `ps5-rich-presence-windows.exe` |
+| Linux | `chmod +x prosperopresence-linux`, then `./prosperopresence-linux` |
+| Windows | Double-click `prosperopresence-windows.exe` |
 
 Enter your PS5's IP address and press **Start**. The game you are playing shows up in the window
 and on your Discord profile within a few seconds. The window shows the card the way Discord shows
@@ -90,7 +93,7 @@ The other settings are optional:
 | Console logo | Public web address of the PlayStation logo to show. Leave empty for the project's own (see [The PlayStation logo](#the-playstation-logo)). |
 | Show "Browsing the menu" | When ticked, Discord shows *Playing PlayStation 5 / Browsing the menu* while you are on the home screen. Untick it to show nothing there. |
 | App icons | Upload an app's own icon when no cover is online. See [Homebrew and app covers](#homebrew-and-app-covers). |
-| Open PS5 Rich Presence when I log in | Opens the app hidden in the tray every time you log in to your PC. See [Starting by itself](#starting-by-itself). |
+| Open ProsperoPresence when I log in | Opens the app hidden in the tray every time you log in to your PC. See [Starting by itself](#starting-by-itself). |
 | Start sharing as soon as it opens | Presses **Start** for you, with the settings above. |
 
 **This app.** When an app or game is open, its cover and how it's shown can be changed right under
@@ -98,7 +101,7 @@ the card: **Cover** (automatic, the console's icon, the homebrew catalog, Discor
 Store, Wikipedia, none, or the address of any picture) and **Shown as** (automatic, Playing,
 Browsing, Watching, Listening to). The choice is saved for that app and used straight away.
 
-Closing the window leaves PS5 Rich Presence running in the system tray. Click the tray icon to bring the
+Closing the window leaves ProsperoPresence running in the system tray. Click the tray icon to bring the
 window back, or right-click it for **Start**/**Stop** and **Quit**. The window closes completely,
 so while it's in the tray it uses about 10 MB of memory. On a desktop without a tray,
 closing the window quits.
@@ -114,13 +117,13 @@ project's earlier name, so upgrading keeps everything.
 
 #### Starting by itself
 
-Tick both **Startup** options and PS5 Rich Presence runs without you opening it: when you log in to your
+Tick both **Startup** options and ProsperoPresence runs without you opening it: when you log in to your
 PC it opens hidden in the tray and starts sharing. If the PS5 or Discord isn't on yet, it keeps
 waiting for them.
 
 - **Linux:** adds `presence5.desktop` to `~/.config/autostart`, which KDE, GNOME, Xfce, Cinnamon
   and other desktops open at login. It shows up in your desktop's autostart settings.
-- **Windows:** adds PS5 Rich Presence to your startup apps (Task Manager › Startup apps, or Settings ›
+- **Windows:** adds ProsperoPresence to your startup apps (Task Manager › Startup apps, or Settings ›
   Apps › Startup), for your account only. No administrator rights needed.
 
 Put the program somewhere it will stay (not a folder you clean out, like Downloads) before you
@@ -134,11 +137,11 @@ The same as the app, without a window, for running in a terminal or as a service
 
 ```sh
 # Linux
-chmod +x ps5-rich-presence-linux-cli
-./ps5-rich-presence-linux-cli <PS5_IP>
+chmod +x prosperopresence-linux-cli
+./prosperopresence-linux-cli <PS5_IP>
 
 # Windows
-ps5-rich-presence-cli.exe <PS5_IP>
+prosperopresence-cli.exe <PS5_IP>
 ```
 
 | Option | Description |
@@ -169,7 +172,8 @@ available, it keeps retrying until they are.
 
 ### Payload
 
-You need the [PS5 Payload SDK](https://github.com/ps5-payload-dev/sdk) installed, with the
+You need the [PS5 Payload SDK](https://github.com/ps5-payload-dev/sdk) installed (commit `dfcd88c` or
+newer for firmware 14.42; release v0.50 is too old), with the
 `PS5_PAYLOAD_SDK` environment variable pointing at it.
 
 ```sh
@@ -177,7 +181,7 @@ export PS5_PAYLOAD_SDK=/opt/ps5-payload-sdk
 make -C payload
 ```
 
-This produces `payload/ps5-rich-presence.elf`.
+This produces `payload/prosperopresence.elf`.
 
 ### On your own PC, in one go
 
@@ -187,7 +191,7 @@ This produces `payload/ps5-rich-presence.elf`.
 ./build.sh              # everything below but python
 ./build.sh linux        # the app and the command-line version for Linux
 ./build.sh windows      # the app and the command-line version for Windows
-./build.sh payload      # ps5-rich-presence.elf (downloads the PS5 Payload SDK once)
+./build.sh payload      # prosperopresence.elf (builds the PS5 Payload SDK once)
 ./build.sh python       # the old Python app (1.0.2 and older), for comparison
 ```
 
@@ -323,10 +327,10 @@ Windows). In the app, use **Cover** and **Shown as** under the card while the ap
 command-line version:
 
 ```sh
-ps5-rich-presence-cli --app-cover PPSA99059=console      # always the console's icon
-ps5-rich-presence-cli --app-cover PPSA11453=https://example.com/blackbox.png
-ps5-rich-presence-cli --app-kind PPSA11453=app           # show as Browsing
-ps5-rich-presence-cli --app-cover PPSA99059=auto         # back to the usual order
+prosperopresence-cli --app-cover PPSA99059=console      # always the console's icon
+prosperopresence-cli --app-cover PPSA11453=https://example.com/blackbox.png
+prosperopresence-cli --app-kind PPSA11453=app           # show as Browsing
+prosperopresence-cli --app-cover PPSA99059=auto         # back to the usual order
 ```
 
 The title ID is in the log when the app starts, e.g. `app started: BlackBox (PPSA11453, …)`.
@@ -431,7 +435,7 @@ When the PS5's disc player (`NPXS40140`) is open, the client asks the payload ab
     3*, *The Complete First Season*).
 
   To see how a name is read and what each source answers, run
-  `ps5-rich-presence-cli --poster-test "Dexter S5 D1"`.
+  `prosperopresence-cli --poster-test "Dexter S5 D1"`.
 - **Series.** The season and disc go on the card's last line, e.g. *Season 3 · Disc 1 ·
   Blu-ray*. Which episode is playing isn't something the console reports, so episode names
   aren't shown.
@@ -494,10 +498,12 @@ is the app's window and tray icon and the Windows programs' icon.
 
 [PS5 Payload Manager](https://github.com/itsPLK/ps5-payload-manager) takes payload icons from the
 repository a payload comes from, not from the payload file. `payload-manager/` is a ready
-repository with PS5 Rich Presence and its logo; see [its README](payload-manager/README.md).
+repository with ProsperoPresence and its logo; see [its README](payload-manager/README.md).
 
 ## Credits
 
+- [PS5 Rich Presence for Discord](https://github.com/3SXOPE/PS5-Rich-Presence-for-Discord) by 3SXOPE, which this
+  is a fork of.
 - [presence5](https://github.com/AmineWallah/presence5) by AmineWallah, the original project this is
   built on.
 - [PS5 Payload SDK](https://github.com/ps5-payload-dev/sdk) by John Törnblom, used to build the
@@ -533,5 +539,5 @@ repository with PS5 Rich Presence and its logo; see [its README](payload-manager
 
 ## License
 
-PS5 Rich Presence is released under the GNU General Public License, version 3 or later. See
+ProsperoPresence is released under the GNU General Public License, version 3 or later. See
 [LICENSE](./LICENSE) for the full text.

@@ -135,7 +135,7 @@ static int open_server(bool replace) {
 #define ACCEPT_FAILS_BEFORE_REOPEN 3
 
 int main(void) {
-    notify("PS5 Rich Presence " PRESENCE5_VERSION ": payload sent");
+    notify("ProsperoPresence " PRESENCE5_VERSION ": payload sent");
     char line[64]; // Holds finished message to send
 
     int fd = open_server(true);

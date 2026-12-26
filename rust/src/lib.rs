@@ -1,4 +1,4 @@
-//! PS5 Rich Presence (formerly presence5): shows what your PS5 is playing on
+//! ProsperoPresence (a fork of PS5 Rich Presence, formerly presence5): shows what your PS5 is playing on
 //! your Discord profile.
 //! The engine shared by the command-line version and the app.
 
@@ -26,10 +26,10 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 /// The project's name as people see it. (Inside, the folders, the log and the
 /// startup entry are still called presence5, its earlier name, so upgrading
 /// keeps everything.)
-pub const APP_NAME: &str = "PS5 Rich Presence";
+pub const APP_NAME: &str = "ProsperoPresence";
 
 /// Where the project lives.
-pub const HOME_PAGE: &str = "https://github.com/3SXOPE/PS5-Rich-Presence-for-Discord";
+pub const HOME_PAGE: &str = "https://github.com/gitzetazero/ProsperoPresence";
 
 /// Gives memory that's no longer in use back to the system. glibc keeps freed
 /// memory for later otherwise, so a big job (like reading Discord's game list)
