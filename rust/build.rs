@@ -4,12 +4,12 @@ use std::path::PathBuf;
 
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
-    println!("cargo:rerun-if-changed=../assets/presence5.ico");
+    println!("cargo:rerun-if-changed=../assets/prosperopresence.ico");
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
         return;
     }
     let dir = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap());
-    let icon = dir.join("../assets/presence5.ico").to_string_lossy().replace('\\', "/");
+    let icon = dir.join("../assets/prosperopresence.ico").to_string_lossy().replace('\\', "/");
     let version = std::env::var("CARGO_PKG_VERSION").unwrap();
     let mut n = version.split(|c: char| !c.is_ascii_digit()).filter_map(|p| p.parse::<u16>().ok());
     let (a, b, c) = (n.next().unwrap_or(0), n.next().unwrap_or(0), n.next().unwrap_or(0));
